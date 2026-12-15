@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+numpy
+Pillow
+groq
+python-dotenv
+httpx
