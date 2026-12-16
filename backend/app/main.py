@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import db, engine, llm, model, upi, vision
+from . import db, engine, extras, llm, model, upi, vision
 
 app = FastAPI(title="UPI Scam Shield API", version="1.0",
               description="Risk score, scam type, red flags and a Hindi + English action in under 1 second.")
@@ -26,12 +26,14 @@ MAX_IMAGE = 5 * 1024 * 1024
 @app.on_event("startup")
 def _startup():
     db.init()
+    extras.init()
     model.train()
 
 
 # ---------------------------------------------------------------- schemas
 class TextIn(BaseModel):
     text: str = Field(..., examples=["Your electricity will be cut tonight. Scan QR to receive refund."])
+    sender: Optional[str] = Field("", examples=["+91 98765 43210"])   # SMS header (VM-SBIBNK) or number
     session_id: Optional[str] = None
 
 
@@ -71,7 +73,7 @@ def health():
 
 @app.post("/api/analyze/text")
 def analyze_text(body: TextIn):
-    return engine.analyze(text=body.text, session_id=body.session_id or "")
+    return engine.analyze(text=body.text, sender=body.sender or "", session_id=body.session_id or "")
 
 
 @app.post("/api/analyze/upi")
@@ -94,13 +96,13 @@ async def analyze_image(file: UploadFile = File(...), context_text: str = Form("
 @app.post("/api/analyze")
 async def analyze_all(text: str = Form(""), upi_id: str = Form(""), amount: Optional[float] = Form(None),
                       note: str = Form(""), payee_name: str = Form(""), session_id: str = Form(""),
-                      file: Optional[UploadFile] = File(None)):
+                      sender: str = Form(""), file: Optional[UploadFile] = File(None)):
     """One endpoint for everything: send any mix of SMS text, UPI details and an image."""
     data = await file.read() if file else None
     if data and len(data) > MAX_IMAGE:
         raise HTTPException(413, "Image too large (max 5 MB)")
     return engine.analyze(text=text, upi_id=upi_id, amount=amount, note=note,
-                          payee_name=payee_name, image=data or None, session_id=session_id)
+                          payee_name=payee_name, image=data or None, session_id=session_id, sender=sender)
 
 
 class ExplainIn(BaseModel):
@@ -166,5 +168,41 @@ def review():
 
 @app.post("/api/review/{fid}")
 def review_resolve(fid: int, status: str = Form(...)):
+    """status: confirmed_safe (false positive -> remember its IDs as safe) | confirmed_scam (-> community report)."""
     db.resolve_feedback(fid, status)
-    return {"ok": True}
+    with db.conn() as c:
+        row = c.execute("SELECT a.identifiers, a.scam_type FROM feedback f JOIN analyses a ON a.id=f.analysis_id"
+                        " WHERE f.id=?", (fid,)).fetchone()
+    ids = json.loads(row["identifiers"] or "[]") if row else []
+    if status == "confirmed_safe":
+        extras.mark_safe(ids)
+    elif status == "confirmed_scam":
+        for i in ids:
+            db.add_report(i, "upi" if "@" in i else "phone", row["scam_type"] or "generic", "confirmed in review", "reviewer")
+    return {"ok": True, "status": status, "identifiers": ids}
+
+
+class LinkIn(BaseModel):
+    url: str = Field(..., examples=["https://bit.ly/3xyz"])
+
+
+@app.post("/api/link-xray")
+def link_xray(body: LinkIn):
+    """Follow a (short) link to where it really goes and check the final address. Uses the network, ~0.5-3 s."""
+    return extras.xray(body.url)
+
+
+class GuardianIn(BaseModel):
+    guardian_phone: str = Field(..., examples=["9876543210"])
+    user_name: Optional[str] = ""
+    risk_score: int
+    scam_type: str
+    action: str
+    snippet: Optional[str] = ""
+
+
+@app.post("/api/guardian-alert")
+def guardian_alert(body: GuardianIn):
+    """Family guardian mode: returns a one-tap WhatsApp/SMS link with a ready-made alert."""
+    return extras.guardian_links(body.guardian_phone, body.user_name, body.risk_score, body.scam_type,
+                                 body.action, body.snippet)

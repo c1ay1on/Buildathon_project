@@ -85,6 +85,20 @@ npm run dev                   # http://localhost:5173
 - 2-minute demo script + Q&A prep: [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
 
 ## Team Barcodelona
-Clayton Dcunha · Rohan Bagade · Arnav Kale . Kshitij More
+Clayton Dcunha · Rohan Bagade · Arnav Kale · Kshitij More
 
 *All code written during the Buildathon window (16 Dec 2026, 10:00–18:00 IST).*
+
+## More features
+| Feature | What it does | Where |
+|---|---|---|
+| Sender header check | Real banks/boards SMS from DLT headers like `VM-SBIBNK`. A normal mobile number claiming to be SBI or the electricity board is flagged; a header that doesn't match the claimed company is flagged; a matching registered header shows a ✓ | `extras.check_sender`, `sender` field on `/api/analyze` and `/api/analyze/text` |
+| Call-this-number check | Threat message + "contact officer 98765…" = personal number posing as an office | `extras.check_call_number` |
+| Link X-ray | Offline: fake brand domains (`sbi-kyc-verify.xyz` ≠ `onlinesbi.sbi`), punycode, raw IPs, cheap TLDs, `.apk` downloads (critical). Deep: `POST /api/link-xray` follows short links to the real site (+ Google Safe Browsing if `GOOGLE_SAFE_BROWSING_KEY` is set) | `extras.static_link_flags`, `extras.xray` |
+| Family guardian alert | One tap opens WhatsApp with a ready alert to a son/daughter (`POST /api/guardian-alert`) | `extras.guardian_links`, `Extras.jsx` |
+| Review screen that learns | "This is wrong" button → Review tab → *confirmed safe* puts the IDs on a safe list (future score −30 unless critical); *confirmed scam* adds community reports | `POST /api/review/{id}`, `ReviewPanel` |
+| Voice input | Speak the message in Hindi/English (browser speech recognition); full verdict read aloud | `api.listen`, `api.speakFull` |
+| Android share-target | Installable PWA; share any SMS/WhatsApp text to Scam Shield and it auto-checks | `public/manifest.webmanifest` |
+| Accessibility | A+ large-text mode, QR explanation in Hindi/English, new scam IDs today on the dashboard | `ScamShield.jsx` |
+
+Tests: `pytest -q` → 19 passed (10 core + 9 extras in `tests/test_extras.py`).

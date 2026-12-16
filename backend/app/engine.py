@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import time
 
-from . import db, model, upi, vision
+from . import db, extras, model, upi, vision
 from .rules import (ACTIONS, SCAM_TYPES, Flag, claims_receiving, fuse,
                     pick_scam_type, run_text_rules)
 
@@ -20,7 +20,7 @@ def _level(score: int) -> tuple[str, str, str]:
 
 
 def analyze(text: str = "", upi_id: str = "", amount: float | None = None, note: str = "",
-            payee_name: str = "", image: bytes | None = None, session_id: str = "") -> dict:
+            payee_name: str = "", image: bytes | None = None, session_id: str = "", sender: str = "") -> dict:
     t0 = time.perf_counter()
     flags: list[Flag] = []
     kinds: list[str] = []
@@ -79,6 +79,15 @@ def analyze(text: str = "", upi_id: str = "", amount: float | None = None, note:
         flags.append(mm)
     flags += upi.amount_flags(amount, note)
 
+    # ---- 3b. Sender header, call-this-number, link X-ray (static) ---------
+    flags += extras.check_sender(sender, " ".join([all_text, payee_name]))
+    flags += extras.check_call_number(all_text)
+    links = extras.find_urls(all_text)
+    for u in links:
+        flags += extras.static_link_flags(u)
+    if sender and upi.find_phone_numbers(sender):
+        identifiers.append(upi.find_phone_numbers(sender)[0])   # community lookup on the sender too
+
     # ---- 4. THE key cross-check: QR debits while the story says "receive" --
     if qr_info and qr_info.get("direction") == "DEBIT" and claims_receiving(all_text):
         flags.append(Flag("qr_debit_vs_credit", 0.9, "refund_qr",
@@ -118,6 +127,12 @@ def analyze(text: str = "", upi_id: str = "", amount: float | None = None, note:
         if any(f.critical for f in flags):
             score = max(score, 90)
 
+    # Reviewed-safe list: a human already confirmed these IDs as a false positive
+    safe_ids = extras.reviewed_safe(identifiers)
+    if safe_ids and not any(f.critical for f in flags):
+        score = max(0, score - 30)
+        warnings.append("Marked safe earlier after human review: " + ", ".join(safe_ids))
+
     scam_key = pick_scam_type(flags)
     level, label_en, label_hi = _level(score)
 
@@ -156,5 +171,7 @@ def analyze(text: str = "", upi_id: str = "", amount: float | None = None, note:
         "identifiers": identifiers,
         "inputs": kinds,
         "warnings": warnings,
+        "links": links,
+        "sender": {"value": sender, "registered": extras.sender_is_registered(sender)} if sender else None,
         "latency_ms": latency,
     }
