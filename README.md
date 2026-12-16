@@ -85,6 +85,6 @@ npm run dev                   # http://localhost:5173
 - 2-minute demo script + Q&A prep: [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
 
 ## Team Barcodelona
-Clayton Dcunha · Rohan Bagade · *(add other members)*
+Clayton Dcunha · Rohan Bagade · Arnav Kale . Kshitij More
 
 *All code written during the Buildathon window (16 Dec 2026, 10:00–18:00 IST).*
