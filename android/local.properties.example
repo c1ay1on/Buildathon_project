@@ -1,0 +1,4 @@
+# Copy to local.properties (never commit it). sdk.dir is filled in by Android Studio.
+GROQ_API_KEY=
+GROQ_MODEL=openai/gpt-oss-120b
+SATARK_BACKEND_URL=

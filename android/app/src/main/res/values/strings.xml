@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SatarkPay</string>
+
+    <!-- Top bar & Navigation -->
+    <string name="lang_en">EN</string>
+    <string name="lang_hi">हि</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_app_logo">SatarkPay shield</string>
+    <string name="nav_check">Check</string>
+    <string name="nav_safepay">SafePay</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_family">Family</string>
+
+    <!-- Home -->
+    <string name="home_title">Check before you pay</string>
+    <string name="home_subtitle">Review a message, QR code or UPI ID for warning signs.</string>
+    <string name="home_card_message">Message</string>
+    <string name="home_card_screenshot">Screenshot</string>
+    <string name="home_card_qr">QR code</string>
+    <string name="home_card_upi">UPI ID</string>
+    <string name="home_speak_message">Speak the message</string>
+    <string name="home_whatsapp_hint">Got it on WhatsApp? Share it to SatarkPay.</string>
+    <string name="home_already_paid">Already paid a scammer? Get help</string>
+    <string name="home_verify_link">Verify a bill or official message</string>
+    <string name="home_recent_checks">Recent checks</string>
+    <string name="home_no_recent">No checks yet. Pick an option above to start.</string>
+    <string name="home_trust_note">We never ask for your UPI PIN, OTP, or password.</string>
+
+    <!-- Input types -->
+    <string name="type_message">Message</string>
+    <string name="type_screenshot">Screenshot</string>
+    <string name="type_qr">QR code</string>
+    <string name="type_upi">UPI ID</string>
+
+    <!-- Risk bands -->
+    <string name="band_low">Few warning signs</string>
+    <string name="band_suspicious">Suspicious</string>
+    <string name="band_high">High risk</string>
+    <string name="band_unknown">Unable to assess</string>
+
+    <!-- Message Check -->
+    <string name="message_title">Check a message</string>
+    <string name="message_hint">Paste or type the SMS or WhatsApp message here…</string>
+    <string name="message_paste">Paste</string>
+    <string name="message_mic">Speak</string>
+    <string name="message_check_cta">Check message</string>
+    <string name="message_privacy_hint">Remove personal details before checking if possible.</string>
+    <string name="message_empty_error">Please enter or paste a message first.</string>
+    <string name="message_links_detected">Links noticed in text (never opened automatically)</string>
+    <string name="message_link_shortener">Shortened link</string>
+    <string name="message_link_lookalike">Possible look-alike domain</string>
+
+    <!-- UPI ID Check -->
+    <string name="upi_title">Check a UPI ID</string>
+    <string name="upi_id_label">UPI ID</string>
+    <string name="upi_id_hint">e.g. merchant@okaxis</string>
+    <string name="upi_amount_label">Amount (optional)</string>
+    <string name="upi_amount_hint">e.g. 250</string>
+    <string name="upi_note_label">Payment note (optional)</string>
+    <string name="upi_note_hint">e.g. Groceries or Electricity bill</string>
+    <string name="upi_org_label">Who did they say they are?</string>
+    <string name="upi_org_hint">e.g. Electricity board, Bank, Friend</string>
+    <string name="upi_check_cta">Check UPI ID</string>
+    <string name="upi_format_error">Enter a valid UPI ID like name@bank</string>
+    <string name="upi_disclaimer_note">This check does not verify account ownership or guarantee who receives the money.</string>
+
+    <!-- QR Check -->
+    <string name="qr_title">Check a QR code</string>
+    <string name="qr_camera_hint">Point the camera at the QR code</string>
+    <string name="qr_upload_image">Upload QR image</string>
+    <string name="qr_camera_permission_needed">Camera permission is needed to scan QR codes.</string>
+    <string name="qr_grant_camera">Allow camera</string>
+    <string name="qr_what_told">What did they tell you?</string>
+    <string name="qr_claim_refund">Receive money / refund</string>
+    <string name="qr_claim_bill">Pay a bill</string>
+    <string name="qr_claim_send">Send money</string>
+    <string name="qr_claim_unsure">Not sure</string>
+    <string name="qr_paste_message_optional">Paste the message too (optional)</string>
+    <string name="qr_check_cta">Check QR</string>
+    <string name="qr_ready_to_check">QR image ready for check</string>
+    <string name="qr_direction_sends">This QR sends money from you</string>
+    <string name="qr_direction_sends_mismatch">This QR SENDS money from you</string>
+    <string name="qr_direction_unknown">Payment direction could not be verified</string>
+    <string name="qr_decoded_upi">UPI ID</string>
+    <string name="qr_decoded_name">Name</string>
+    <string name="qr_decoded_amount">Amount</string>
+
+    <!-- Screenshot Check -->
+    <string name="screenshot_title">Check a screenshot</string>
+    <string name="screenshot_gallery">Gallery</string>
+    <string name="screenshot_camera">Camera</string>
+    <string name="screenshot_detected_text">Detected text</string>
+    <string name="screenshot_ocr_warning">Some text may be incorrect. Please review it.</string>
+    <string name="screenshot_check_cta">Check screenshot</string>
+    <string name="screenshot_pick_prompt">Choose a screenshot from Gallery or take a photo to extract text.</string>
+    <string name="screenshot_ocr_running">Reading text from image…</string>
+    <string name="screenshot_ocr_failed">Could not extract clear text. You can type or paste it below.</string>
+
+    <!-- Result Screen -->
+    <string name="result_title_high">High risk indicators found</string>
+    <string name="result_title_suspicious">Some warning signs found</string>
+    <string name="result_title_low">Few warning signs found</string>
+    <string name="result_title_unknown">Unable to assess this item</string>
+    <string name="result_score_suffix">/100</string>
+    <string name="result_why_flagged">Why flagged</string>
+    <string name="result_what_checked">What was checked</string>
+    <string name="result_listen">Listen</string>
+    <string name="result_stop_listen">Stop</string>
+    <string name="result_how_calculated">How the score was calculated</string>
+    <string name="result_points_format">+%d pts</string>
+    <string name="result_verify_safepay">Verify independently (SafePay)</string>
+    <string name="result_continue_upi">Continue to UPI app</string>
+    <string name="result_share_family">Share with family</string>
+    <string name="result_report">Report</string>
+    <string name="result_ask">Ask SatarkPay</string>
+    <string name="result_footer_disclaimer">This is a heuristic check, not proof of fraud or safety.</string>
+    <string name="result_wrong_link">I think this is wrong</string>
+    <string name="result_check_another">Check another item</string>
+    <string name="result_feedback_thanks">Thanks. Your feedback has been noted locally.</string>
+    <string name="result_community_none">No community reports found</string>
+    <string name="result_shared_banner">Shared from Family Safety Network (read-only)</string>
+
+    <!-- Unable to assess -->
+    <string name="unknown_banner">We couldn\'t read this QR. Don\'t pay yet.</string>
+    <string name="unknown_try_title">What you can try</string>
+    <string name="unknown_try_body">Hold the phone steady in good light, or upload a clearer image. You can also ask the sender to confirm on a number you already know.</string>
+    <string name="unknown_scan_again">Scan again</string>
+    <string name="unknown_upload_qr">Upload QR image</string>
+
+    <!-- Payment Preview -->
+    <string name="preview_title">Unverified recipient</string>
+    <string name="preview_upi_id">UPI ID</string>
+    <string name="preview_name">Name</string>
+    <string name="preview_note">Note</string>
+    <string name="preview_teal_note">No known red flags. This doesn\'t verify the recipient.</string>
+    <string name="preview_checkbox">Check the name in your UPI app before you enter your PIN</string>
+    <string name="preview_continue">Continue to UPI app</string>
+    <string name="preview_cancel">Cancel</string>
+    <string name="preview_no_upi_app">No UPI payment app found on this device.</string>
+
+    <!-- SafePay -->
+    <string name="safepay_title">SafePay</string>
+    <string name="safepay_subtitle">Open official sources yourself, instead of tapping links in messages.</string>
+    <string name="safepay_cat_challan">Traffic challan</string>
+    <string name="safepay_cat_electricity">Electricity bill</string>
+    <string name="safepay_cat_telecom">Telecom</string>
+    <string name="safepay_cat_lpg">LPG</string>
+    <string name="safepay_cat_bank">Bank</string>
+    <string name="safepay_official_chip">Official source</string>
+    <string name="safepay_official_website">Official website</string>
+    <string name="safepay_use_it_to">Use it to</string>
+    <string name="safepay_last_reviewed">Last reviewed: %s</string>
+    <string name="safepay_open_domain">Open %s</string>
+    <string name="safepay_caution_note">A real bill doesn\'t prove the message is genuine.</string>
+
+    <!-- Report -->
+    <string name="report_title">Report a scam</string>
+    <string name="report_type_upi">UPI ID</string>
+    <string name="report_type_phone">Phone number</string>
+    <string name="report_type_link">Link</string>
+    <string name="report_type_qr">QR</string>
+    <string name="report_value_hint">Enter UPI ID, phone, link or QR handle</string>
+    <string name="report_category_label">Category</string>
+    <string name="report_note_hint">Add a note (optional)</string>
+    <string name="report_amber_warning">Never include OTP, PIN or passwords.</string>
+    <string name="report_consent">I agree to share this report to help protect others.</string>
+    <string name="report_submit">Submit report</string>
+    <string name="report_success_title">Thanks.</string>
+    <string name="report_success_body">This report is unverified until reviewed.</string>
+    <string name="report_success_cta">Back to Check</string>
+
+    <!-- Family -->
+    <string name="family_title">Family Safety Network</string>
+    <string name="family_safety_contact">Safety contact</string>
+    <string name="family_auto_share">Auto-share my checks scoring above 70</string>
+    <string name="family_control_note">Each member controls their own sharing.</string>
+    <string name="family_join_code">Join with 6-digit code</string>
+    <string name="family_create">Create family</string>
+    <string name="family_alert_header">SatarkPay · Family Shield · now</string>
+    <string name="family_alert_title">Family Shield – High risk</string>
+    <string name="family_view_shared">View shared analysis</string>
+    <string name="family_code_title">Share this family code</string>
+    <string name="family_join_prompt">Enter 6-digit family code</string>
+    <string name="family_member_name_prompt">Your display name (e.g. Mom, Rohan)</string>
+    <string name="family_join_cta">Join</string>
+    <string name="family_cancel">Cancel</string>
+    <string name="family_simulate_alert">Test Family Shield alert</string>
+
+    <!-- Already Paid -->
+    <string name="already_paid_title">Already paid? Act now.</string>
+    <string name="already_paid_subtitle">Quick action can help. Follow these steps in order.</string>
+    <string name="already_paid_step1">Call your bank or UPI app support now</string>
+    <string name="already_paid_step1_btn">Open phone dialer</string>
+    <string name="already_paid_step2">Call 1930 (National Cyber Crime Helpline)</string>
+    <string name="already_paid_step2_btn">Call 1930</string>
+    <string name="already_paid_step3">Report at cybercrime.gov.in</string>
+    <string name="already_paid_step3_btn">Open cybercrime.gov.in</string>
+    <string name="already_paid_step4">Save screenshots and the transaction ID</string>
+
+    <!-- Ask SatarkPay -->
+    <string name="ask_title">Ask SatarkPay</string>
+    <string name="ask_subtitle">Questions about this check only. Official verification always goes through SafePay.</string>
+    <string name="ask_hint">Ask about this check…</string>
+    <string name="ask_send">Send</string>
+    <string name="ask_open_safepay">Open SafePay</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_clear_history">Clear local history</string>
+    <string name="settings_history_cleared">Local check history cleared.</string>
+    <string name="settings_about_title">About &amp; disclaimer</string>
+    <string name="settings_about_tagline">Pause. Check. Pay safely.</string>
+    <string name="settings_about_body">SatarkPay provides heuristic risk indicators to help you pause and verify before paying. Scores are not probabilities and never prove fraud or guarantee safety. SatarkPay never asks for your UPI PIN, OTP, or password, and never reads SMS or notifications in the background.</string>
+
+    <!-- Loading & Error -->
+    <string name="loading_checking">Checking for warning signs…</string>
+    <string name="error_cant_check">Can\'t check right now. Don\'t pay yet.</string>
+    <string name="error_retry">Retry</string>
+    <string name="mic_permission_needed">Microphone permission is needed to speak a message.</string>
+    <string name="demo_sample_btn">Load demo sample</string>
+    <string name="qr_scan_first">Scan or upload a QR code first.</string>
+    <string name="time_just_now">Just now</string>
+    <string name="time_min_ago">%d min ago</string>
+    <string name="time_hours_ago">%d h ago</string>
+    <string name="time_yesterday">Yesterday</string>
+</resources>
