@@ -59,6 +59,8 @@ RULES = [
         r"\b(receive|refund|credit|cashback|claim)\w*\b.{0,50}\b(scan|enter (your )?(upi )?pin|approve the request|accept the request)",
         r"(पैसे पाने|रिफंड|कैशबैक).{0,30}(स्कैन|पिन)",
         r"\b(paise|refund)\b.{0,30}\b(lene|paane)\b.{0,20}\b(scan|pin)\b",
+        r"\b(receive|refund|paise|cashback|paane|lene)\b.{0,40}\b(pin|scan)\b.{0,15}\b(daal\w*|dal\w*|enter|karo|karein|kijiye)\b",
+        r"\b(pin|scan)\b.{0,15}\b(daal\w*|dalo|enter karo|karo)\b.{0,40}\b(receive|refund|paise|cashback|milenge|paane)\b",
     ], "Says you must scan a QR / enter PIN / approve to RECEIVE money. A UPI PIN is only ever needed to SEND money.",
        "पैसे पाने के लिए QR स्कैन या PIN डालने को कहता है। UPI PIN सिर्फ पैसे भेजने के लिए लगता है, पाने के लिए कभी नहीं।"),
 
@@ -91,7 +93,7 @@ RULES = [
 
     ("otp_pin_ask", "generic", 0.55, True, [
         r"\b(share|send|tell|batao|bata do)\b.{0,20}\b(otp|pin|cvv|password)\b",
-        r"\b(otp|pin|cvv)\b.{0,20}\b(share|send|batao|bata do|tell)\b",
+        r"\b(otp|pin|cvv)\b.{0,20}\b(share|send|batao|bata do|tell|daal\w*|dalo|enter kar\w*)\b",
         r"(ओटीपी|पिन).{0,20}(बताएं|भेजें|शेयर)",
     ], "Asks for your OTP / PIN / CVV. No bank or company ever asks for these.",
        "OTP/PIN/CVV मांगता है। कोई भी बैंक या कंपनी ये कभी नहीं मांगती।"),
@@ -109,8 +111,17 @@ RULES = [
 
     ("job_task", "job_task", 0.4, False, [
         r"\b(work from home|part[- ]time job|daily (earn|income)|earn ₹?\d+.{0,15}(daily|per day)|like (youtube )?videos|rate (hotels|products)|telegram task)\b",
+        r"\b(liking|like|rate|review)\b.{0,20}\b(videos?|hotels?|products?|reviews?)\b",
+        r"\bearn\b.{0,20}\b(daily|per day|roz)\b",
     ], "Easy-money job or 'task' offer. These ask for a deposit later and never pay back.",
        "आसान कमाई वाली नौकरी/टास्क का ऑफ़र। बाद में पैसे जमा करवाकर वापस नहीं देते।"),
+
+    ("advance_fee", "job_task", 0.45, False, [
+        r"\b(registration|joining|security|processing|activation)\s+(fee|deposit|charge|amount)s?\b",
+        r"\b(pay|deposit|jama)\b.{0,15}₹?\s?\d+.{0,25}\b(to (start|join|unlock|withdraw)|fee|deposit)\b",
+        r"(रजिस्ट्रेशन फीस|जमा राशि)",
+    ], "Asks you to pay a fee first to get a job, prize or loan. That money never comes back.",
+       "नौकरी/इनाम/लोन के लिए पहले फीस मांगता है। वो पैसा कभी वापस नहीं आता।"),
 
     ("collect_request", "refund_qr", 0.3, False, [
         r"\b(collect request|payment request|requested ₹?\s?\d+|request(ed)? money|has requested)\b",

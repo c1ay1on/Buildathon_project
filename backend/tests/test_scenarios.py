@@ -66,3 +66,18 @@ def test_community_and_chain():
     assert "community_reported" in ids and "attack_chain" in ids
     d = client.get("/api/dashboard").json()
     assert d["most_reported"][0]["identifier"] == "refund.help@axl"
+
+
+def test_hinglish_pin_to_receive():
+    r = client.post("/api/analyze/text", json={"text": "Sir aapka refund 4999 aa gaya hai, receive karne ke liye UPI PIN daalein"}).json()
+    assert r["risk_score"] >= 90 and r["scam_type"]["key"] == "refund_qr"
+
+
+def test_job_advance_fee():
+    r = client.post("/api/analyze/text", json={"text": "Work from home, earn 5000 daily liking youtube videos. Pay 999 registration fee on telegram"}).json()
+    assert r["risk_score"] >= 60 and r["scam_type"]["key"] == "job_task"
+
+
+def test_normal_otp_sms_is_safe():
+    r = client.post("/api/analyze/text", json={"text": "Your OTP for login is 4521. Do not share it with anyone."}).json()
+    assert r["risk_score"] < 30
