@@ -34,6 +34,12 @@ UPI fraud works because the message looks real: "update your KYC or your account
 | Family | Create or join a family code and send an alert to a family member about a risky check |
 | Report / Settings | Community report; language, AI on/off status |
 
+To test the app on your own device:
+1. On your Android phone, open: https://github.com/c1ay1on/Buildathon_project/releases/latest
+2. Under Assets, tap the .apk file to download it
+3. Open it and allow "Install unknown apps" for your browser if asked
+4. If Play Protect warns you, tap "Install anyway" (it's a test build, not on the Play Store yet)
+
 **How the app decides (hybrid):**
 1. **Rules first.** The FastAPI backend scores the input; if the backend can't be reached, the same rules run **on the phone**, so the check still works offline.
 2. **AI adds evidence, never decides.** If a Groq key is set, the model proposes extra signals. Each one must **quote text that is really in the input**, gets **fixed points set in code** (max +45 in total), and can **never lower a score** or upgrade an "Unable to assess" result. AI flags are marked "· AI".
