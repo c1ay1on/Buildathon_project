@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+coverage/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+.env
+.env.*
+!.env.example
+backend/venv/
+backend/.venv/
+backend/tessdata/
+backend/*.db
+SatarkpayUpiS/.git.local-backup/

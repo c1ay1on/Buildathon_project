@@ -1,0 +1,6 @@
+{
+  "name": "SatarkPay — UPI Scam Shield",
+  "description": "Pause. Check. Pay Safely. AI-assisted digital payment safety workspace to detect suspicious UPI requests, inspect QR payment direction, and verify organisations independently.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

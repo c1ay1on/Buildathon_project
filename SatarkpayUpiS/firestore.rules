@@ -1,0 +1,226 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared security primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // Validation blueprint: UserProfileDoc
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'name',
+          'email',
+          'region',
+          'preferred_language',
+          'theme',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'name',
+          'email',
+          'region',
+          'preferred_language',
+          'theme',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 && data.uid == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.region is string && data.region.size() >= 1 && data.region.size() <= 80 &&
+        data.preferred_language in ['en', 'hi', 'mr', 'ta', 'bn'] &&
+        data.theme in ['light', 'dark'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: SavedAnalysisDoc
+    function isValidSavedAnalysis(data, userId, analysisId) {
+      return data.keys().hasAll([
+          'analysis_id',
+          'ownerId',
+          'title',
+          'input_type',
+          'risk_level',
+          'risk_score',
+          'risk_score_known',
+          'scam_type',
+          'scam_type_hi',
+          'explanation_en',
+          'explanation_hi',
+          'recommended_action_en',
+          'recommended_action_hi',
+          'red_flags',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'analysis_id',
+          'ownerId',
+          'title',
+          'input_type',
+          'risk_level',
+          'risk_score',
+          'risk_score_known',
+          'scam_type',
+          'scam_type_hi',
+          'explanation_en',
+          'explanation_hi',
+          'recommended_action_en',
+          'recommended_action_hi',
+          'red_flags',
+          'suggested_safepay_category',
+          'createdAt'
+        ]) &&
+        data.analysis_id is string && data.analysis_id.size() > 0 && data.analysis_id.size() <= 128 && data.analysis_id == analysisId &&
+        data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128 && data.ownerId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.input_type in ['text', 'image', 'qr', 'upi'] &&
+        data.risk_level in ['HIGH', 'MEDIUM', 'LOW', 'UNKNOWN'] &&
+        data.risk_score is number && data.risk_score >= 0 && data.risk_score <= 100 &&
+        data.risk_score_known is bool &&
+        data.scam_type is string && data.scam_type.size() >= 1 && data.scam_type.size() <= 120 &&
+        data.scam_type_hi is string && data.scam_type_hi.size() >= 1 && data.scam_type_hi.size() <= 120 &&
+        data.explanation_en is string && data.explanation_en.size() >= 1 && data.explanation_en.size() <= 1200 &&
+        data.explanation_hi is string && data.explanation_hi.size() >= 1 && data.explanation_hi.size() <= 1200 &&
+        data.recommended_action_en is string && data.recommended_action_en.size() >= 1 && data.recommended_action_en.size() <= 1000 &&
+        data.recommended_action_hi is string && data.recommended_action_hi.size() >= 1 && data.recommended_action_hi.size() <= 1000 &&
+        data.red_flags is list && data.red_flags.size() <= 10 &&
+        (data.red_flags.size() == 0 || data.red_flags[0] is map) &&
+        (!('suggested_safepay_category' in data) || data.suggested_safepay_category in [
+          'traffic_challan',
+          'electricity_provider',
+          'banking',
+          'government_services',
+          'delivery_services',
+          'none'
+        ]) &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation blueprint: CommunityReportDoc
+    function isValidCommunityReport(data, reportId) {
+      return data.keys().hasAll([
+          'report_id',
+          'authorId',
+          'category',
+          'indicator_summary',
+          'indicator_type',
+          'message_pattern',
+          'status',
+          'report_count',
+          'is_public',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'report_id',
+          'authorId',
+          'category',
+          'indicator_summary',
+          'indicator_type',
+          'message_pattern',
+          'additional_context',
+          'status',
+          'report_count',
+          'is_public',
+          'createdAt'
+        ]) &&
+        data.report_id is string && data.report_id.size() > 0 && data.report_id.size() <= 128 && data.report_id == reportId &&
+        data.authorId is string && data.authorId.size() > 0 && data.authorId.size() <= 128 && data.authorId == request.auth.uid &&
+        data.category in [
+          'Fake Refund',
+          'Electricity Bill Scam',
+          'Traffic Challan Scam',
+          'Bank / KYC Impersonation',
+          'Fake Delivery / Parcel',
+          'Suspicious QR Payment',
+          'Other'
+        ] &&
+        data.indicator_summary is string && data.indicator_summary.size() >= 1 && data.indicator_summary.size() <= 120 &&
+        data.indicator_type in ['upi_id', 'phone', 'domain', 'pattern'] &&
+        data.message_pattern is string && data.message_pattern.size() >= 8 && data.message_pattern.size() <= 500 &&
+        (!('additional_context' in data) || (data.additional_context is string && data.additional_context.size() <= 240)) &&
+        data.status == 'unverified' &&
+        data.report_count == 1 &&
+        data.is_public == true &&
+        data.createdAt is timestamp;
+    }
+
+    // Private owner-only user profiles & synced safety history
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'email',
+          'region',
+          'preferred_language',
+          'theme',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId);
+
+      match /analyses/{analysisId} {
+        allow get: if isOwner(userId) && isValidId(analysisId);
+        allow list: if isVerifiedUser() &&
+          isValidId(userId) &&
+          request.auth.uid == userId &&
+          resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(analysisId) &&
+          isValidSavedAnalysis(incoming(), userId, analysisId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(analysisId);
+      }
+    }
+
+    // Public non-PII masked community scam pattern submissions
+    match /community_reports/{reportId} {
+      allow get: if isValidId(reportId) && resource.data.is_public == true;
+      allow list: if resource.data.is_public == true;
+      allow create: if isVerifiedUser() &&
+        isValidId(reportId) &&
+        isValidCommunityReport(incoming(), reportId) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

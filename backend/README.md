@@ -9,7 +9,7 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 # open http://localhost:8000/docs
-pytest -q        # 7 scenario tests incl. Meena's case
+pytest -q        # 19 tests (10 scenario tests incl. Meena's case + 9 extra tests)
 ```
 Screenshot OCR is optional: install Tesseract (`apt install tesseract-ocr tesseract-ocr-hin`, or the Windows installer). Without it the API still works and says so in `warnings` instead of guessing.
 
@@ -28,7 +28,12 @@ Screenshot OCR is optional: install Tesseract (`apt install tesseract-ocr tesser
 | POST | `/api/feedback` | Mark a verdict as false positive/negative |
 | GET/POST | `/api/review` | False-positive review queue |
 | POST | `/api/explain` | Optional Groq plain-language explanation (needs `GROQ_API_KEY` in `.env`); never changes the score |
+| POST | `/api/link-xray` | Follows short links and checks the final address for red flags |
+| POST | `/api/guardian-alert` | Makes a ready WhatsApp/SMS alert for a family guardian number |
+| POST | `/api/ocr` | Reads text from a screenshot only (max 5 MB), returns `{text, warning}` (used by the SatarkPay frontend) |
 | GET | `/health` | Shows whether OCR, ML model and LLM are loaded |
+
+Extra routes for the SatarkPay frontend (`app/compat.py`): `POST /api/analyze/qr`, `GET /api/dashboard/stats`, `GET /api/analyses/recent`, `POST /api/reports`, `GET /api/community/stats`.
 
 ## Response (trimmed)
 ```json
@@ -84,16 +89,18 @@ Screenshot OCR is optional: install Tesseract (`apt install tesseract-ocr tesser
 Render or Railway: new Web Service from this repo, root `backend`, Docker (uses `Dockerfile`, includes Tesseract). Or Python runtime with start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 
 ## What works / what doesn't (honest status)
-**Works (tested, `pytest -q` → 10 passed)**
+**Works (tested, `pytest -q` → 19 passed: 10 scenario + 9 extras)**
 - SMS/chat text analysis in English, Hindi (Devanagari) and Hinglish, with 14 explainable rules and the exact matched words returned for highlighting.
 - UPI ID checks: look-alike/impersonating handles (e.g. `paytm-helpdesk@ybl`), payee-name vs handle mismatch, community-report count.
 - QR decode: tells a **pay (debit)** QR from a receive claim, which catches the "scan to get refund" trap.
-- Risk score 0–100 (rules + TF-IDF/logistic-regression fusion; critical flags force ≥ 90), scam type, and bilingual action text (EN + HI) for voice.
-- Session attack chain (several suspicious messages in 15 min raise the risk), community reports (one vote per device), live dashboard over SSE, false-positive feedback + review queue.
+- Screenshot OCR through Tesseract: `POST /api/ocr` reads the text, and `/api/analyze/image` checks the screenshot with optional `context_text`.
+- Risk score 0–100 (rules + TF-IDF/logistic-regression fusion; critical flags force ≥ 90), scam type, `score_breakdown`, and bilingual action text (EN + HI).
+- Session attack chain (several suspicious messages in 15 min with the same `session_id` raise the risk), community reports (one vote per device), live dashboard over SSE, false-positive feedback + review queue.
+- Link X-ray (`/api/link-xray`), family guardian alert links (`/api/guardian-alert`), sender header and call-number checks.
 - Optional Groq plain-language explanation (`/api/explain`); it never changes the score.
 
 **Partial / limits**
-- Screenshot OCR needs Tesseract installed (included in the Dockerfile). Without it the API still works and returns a warning.
+- Screenshot OCR needs Tesseract installed (included in the Dockerfile). Locally set `TESSDATA_PREFIX` to `backend/tessdata` or install the Tesseract Windows build. Without it the API still works and returns a warning.
 - ML model is trained on a small hand-made seed set (`data/seed.csv`), so rules carry most of the score.
 - No real bank/NPCI data: UPI handle checks are heuristic, not a live registry lookup.
 - No auth or rate limiting; SQLite only (fine for a demo, not for production).

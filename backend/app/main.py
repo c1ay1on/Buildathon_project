@@ -14,11 +14,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import db, engine, extras, llm, model, upi, vision
+from . import compat, db, engine, extras, llm, model, upi, vision
 
 app = FastAPI(title="UPI Scam Shield API", version="1.0",
               description="Risk score, scam type, red flags and a Hindi + English action in under 1 second.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.include_router(compat.router)
 
 MAX_IMAGE = 5 * 1024 * 1024
 

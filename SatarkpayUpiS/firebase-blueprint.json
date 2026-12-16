@@ -1,0 +1,293 @@
+{
+  "entities": {
+    "UserProfileDoc": {
+      "title": "UserProfileDoc",
+      "description": "Private user profile and safety preferences stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name shown in the sidebar and profile.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address (strictly owner-only).",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "region": {
+          "type": "string",
+          "description": "User region label.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "preferred_language": {
+          "type": "string",
+          "enum": ["en", "hi", "mr", "ta", "bn"],
+          "description": "Preferred UI and result explanation language."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "description": "Preferred interface theme."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "region",
+        "preferred_language",
+        "theme",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedAnalysisDoc": {
+      "title": "SavedAnalysisDoc",
+      "description": "User-scoped safety analysis summary synced to Firestore when signed in.",
+      "type": "object",
+      "properties": {
+        "analysis_id": {
+          "type": "string",
+          "description": "Unique analysis identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Short masked title for recent analyses list.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "input_type": {
+          "type": "string",
+          "enum": ["text", "image", "qr", "upi"],
+          "description": "Submitted channel type."
+        },
+        "risk_level": {
+          "type": "string",
+          "enum": ["HIGH", "MEDIUM", "LOW", "UNKNOWN"],
+          "description": "Heuristic risk classification."
+        },
+        "risk_score": {
+          "type": "number",
+          "description": "Heuristic risk score from 0 to 100 (0 when unknown)."
+        },
+        "risk_score_known": {
+          "type": "boolean",
+          "description": "Whether a numeric risk score was computed."
+        },
+        "scam_type": {
+          "type": "string",
+          "description": "English scam category label.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "scam_type_hi": {
+          "type": "string",
+          "description": "Hindi scam category label.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "explanation_en": {
+          "type": "string",
+          "description": "Plain-language English explanation.",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "explanation_hi": {
+          "type": "string",
+          "description": "Plain-language Hindi explanation.",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "recommended_action_en": {
+          "type": "string",
+          "description": "Recommended next step in English.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "recommended_action_hi": {
+          "type": "string",
+          "description": "Recommended next step in Hindi.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "red_flags": {
+          "type": "array",
+          "description": "Bounded list (max 10) of detected rule evidence items."
+        },
+        "suggested_safepay_category": {
+          "type": "string",
+          "enum": [
+            "traffic_challan",
+            "electricity_provider",
+            "banking",
+            "government_services",
+            "delivery_services",
+            "none"
+          ],
+          "description": "Optional curated SafePay category hint."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when analysis was saved."
+        }
+      },
+      "required": [
+        "analysis_id",
+        "ownerId",
+        "title",
+        "input_type",
+        "risk_level",
+        "risk_score",
+        "risk_score_known",
+        "scam_type",
+        "scam_type_hi",
+        "explanation_en",
+        "explanation_hi",
+        "recommended_action_en",
+        "recommended_action_hi",
+        "red_flags",
+        "createdAt"
+      ]
+    },
+    "CommunityReportDoc": {
+      "title": "CommunityReportDoc",
+      "description": "Publicly shared, masked scam pattern submission (always unverified on creation).",
+      "type": "object",
+      "properties": {
+        "report_id": {
+          "type": "string",
+          "description": "Unique report identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Authenticated UID of submitter (never displayed publicly).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Fake Refund",
+            "Electricity Bill Scam",
+            "Traffic Challan Scam",
+            "Bank / KYC Impersonation",
+            "Fake Delivery / Parcel",
+            "Suspicious QR Payment",
+            "Other"
+          ],
+          "description": "Selected scam pattern category."
+        },
+        "indicator_summary": {
+          "type": "string",
+          "description": "Masked VPA, masked phone, domain, or pattern label.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "indicator_type": {
+          "type": "string",
+          "enum": ["upi_id", "phone", "domain", "pattern"],
+          "description": "Type of masked indicator."
+        },
+        "message_pattern": {
+          "type": "string",
+          "description": "Sanitized description of the suspicious message pattern.",
+          "minLength": 8,
+          "maxLength": 500
+        },
+        "additional_context": {
+          "type": "string",
+          "description": "Optional short context string.",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unverified"],
+          "description": "Always unverified when submitted by users."
+        },
+        "report_count": {
+          "type": "number",
+          "description": "Initial report count (1)."
+        },
+        "is_public": {
+          "type": "boolean",
+          "description": "Indicates sanitized non-PII record visible in community trends."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of submission."
+        }
+      },
+      "required": [
+        "report_id",
+        "authorId",
+        "category",
+        "indicator_summary",
+        "indicator_type",
+        "message_pattern",
+        "status",
+        "report_count",
+        "is_public",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfileDoc"
+      },
+      "description": "Authenticated user's private profile, language, and theme preferences."
+    },
+    "/users/{userId}/analyses/{analysisId}": {
+      "schema": {
+        "$ref": "#/entities/SavedAnalysisDoc"
+      },
+      "description": "Authenticated user's synced safety check history."
+    },
+    "/community_reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/CommunityReportDoc"
+      },
+      "description": "Masked, unverified community scam pattern reports."
+    }
+  }
+}

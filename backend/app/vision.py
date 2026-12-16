@@ -1,6 +1,10 @@
 """QR decoding and screenshot OCR. Both degrade honestly when a tool is missing."""
 from __future__ import annotations
 
+import os
+import shutil
+from pathlib import Path
+
 import numpy as np
 
 try:
@@ -10,6 +14,17 @@ except Exception:  # pragma: no cover
 
 try:
     import pytesseract  # needs the tesseract binary (apt install tesseract-ocr tesseract-ocr-hin)
+    if shutil.which("tesseract") is None:
+        for _p in (
+            r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+            r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+        ):
+            if os.path.exists(_p):
+                pytesseract.pytesseract.tesseract_cmd = _p
+                break
+    _tessdata = Path(__file__).resolve().parent.parent / "tessdata"
+    if _tessdata.is_dir() and "TESSDATA_PREFIX" not in os.environ:
+        os.environ["TESSDATA_PREFIX"] = str(_tessdata)
     pytesseract.get_tesseract_version()
     HAS_OCR = True
 except Exception:
