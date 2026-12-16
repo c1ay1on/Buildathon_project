@@ -82,3 +82,19 @@ Screenshot OCR is optional: install Tesseract (`apt install tesseract-ocr tesser
 
 ## Deploy (free tier)
 Render or Railway: new Web Service from this repo, root `backend`, Docker (uses `Dockerfile`, includes Tesseract). Or Python runtime with start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+
+## What works / what doesn't (honest status)
+**Works (tested, `pytest -q` → 10 passed)**
+- SMS/chat text analysis in English, Hindi (Devanagari) and Hinglish, with 14 explainable rules and the exact matched words returned for highlighting.
+- UPI ID checks: look-alike/impersonating handles (e.g. `paytm-helpdesk@ybl`), payee-name vs handle mismatch, community-report count.
+- QR decode: tells a **pay (debit)** QR from a receive claim, which catches the "scan to get refund" trap.
+- Risk score 0–100 (rules + TF-IDF/logistic-regression fusion; critical flags force ≥ 90), scam type, and bilingual action text (EN + HI) for voice.
+- Session attack chain (several suspicious messages in 15 min raise the risk), community reports (one vote per device), live dashboard over SSE, false-positive feedback + review queue.
+- Optional Groq plain-language explanation (`/api/explain`); it never changes the score.
+
+**Partial / limits**
+- Screenshot OCR needs Tesseract installed (included in the Dockerfile). Without it the API still works and returns a warning.
+- ML model is trained on a small hand-made seed set (`data/seed.csv`), so rules carry most of the score.
+- No real bank/NPCI data: UPI handle checks are heuristic, not a live registry lookup.
+- No auth or rate limiting; SQLite only (fine for a demo, not for production).
+- No call/voice-call scam detection, only text, UPI IDs, QR codes and screenshots.
