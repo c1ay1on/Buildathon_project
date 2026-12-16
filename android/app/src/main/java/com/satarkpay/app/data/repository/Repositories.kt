@@ -5,6 +5,11 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import okhttp3.MediaType.Companion.toMediaType
 import retrofit2.http.*
+import retrofit2.HttpException
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import com.satarkpay.app.BuildConfig
+import java.util.concurrent.TimeUnit
 
 sealed interface RepoResult<out T> {
     data class Success<T>(val data: T) : RepoResult<T>
@@ -50,15 +55,93 @@ interface ApiService {
     @GET("api/safepay/sources")
     suspend fun getSafePaySources(@Query("category") category: String?): List<SafePaySourceDto>
 
-    @POST("api/reports")
-    suspend fun submitReport(@Body request: ReportRequestDto): ReportResponseDto
+    // Community reports + Family Shield are stored in the Render database (Postgres via DATABASE_URL)
+    @POST("api/report")
+    suspend fun submitReport(@Body request: BackendReportIn): BackendReportOut
+
+    @POST("api/family/create")
+    suspend fun familyCreate(@Body request: BackendFamilyCreateIn): BackendFamilyOut
+
+    @POST("api/family/join")
+    suspend fun familyJoin(@Body request: BackendFamilyJoinIn): BackendFamilyOut
+
+    @POST("api/family/alert")
+    suspend fun familyAlert(@Body request: BackendFamilyAlertIn): BackendFamilyAlertOut
 }
 
+@Serializable
+data class BackendReportIn(
+    val identifier: String,
+    @SerialName("scam_type") val scamType: String = "generic",
+    val note: String = "",
+    val reporter: String? = null
+)
+
+@Serializable
+data class BackendReportOut(
+    @SerialName("report_id") val reportId: Long? = null,
+    val count: Int? = null
+)
+
+@Serializable
+data class BackendFamilyCreateIn(
+    @SerialName("member_name") val memberName: String,
+    @SerialName("device_id") val deviceId: String
+)
+
+@Serializable
+data class BackendFamilyJoinIn(
+    @SerialName("family_code") val familyCode: String,
+    @SerialName("member_name") val memberName: String,
+    @SerialName("device_id") val deviceId: String
+)
+
+@Serializable
+data class BackendFamilyMember(val id: Long? = null, val name: String? = null)
+
+@Serializable
+data class BackendFamilyOut(
+    @SerialName("family_code") val familyCode: String,
+    @SerialName("member_id") val memberId: Long,
+    val members: List<BackendFamilyMember> = emptyList()
+)
+
+@Serializable
+data class BackendFamilyAlertIn(
+    @SerialName("family_code") val familyCode: String,
+    @SerialName("member_id") val memberId: Long,
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("sender_name") val senderName: String,
+    @SerialName("summary_en") val summaryEn: String,
+    @SerialName("summary_hi") val summaryHi: String = "",
+    @SerialName("risk_score") val riskScore: Int,
+    @SerialName("analysis_id") val analysisId: String = ""
+)
+
+@Serializable
+data class BackendFamilyAlertOut(
+    @SerialName("alert_id") val alertId: Long? = null,
+    val id: Long? = null
+)
+
 object RetrofitProvider {
+    const val DEFAULT_BACKEND = "https://upi-scam-shield-api.onrender.com/"
+
+    fun baseUrl(): String {
+        val u = BuildConfig.BACKEND_URL.trim().ifBlank { DEFAULT_BACKEND }
+        return if (u.endsWith("/")) u else "$u/"
+    }
+
     fun createApiService(): ApiService {
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
         val retrofit = Retrofit.Builder()
-            .baseUrl("http://10.0.2.2:8000/")
+            .baseUrl(baseUrl())
+            .client(
+                okhttp3.OkHttpClient.Builder()
+                    .connectTimeout(60, TimeUnit.SECONDS)   // Render free tier can take ~50 s to wake up
+                    .readTimeout(60, TimeUnit.SECONDS)
+                    .build()
+            )
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
         return retrofit.create(ApiService::class.java)
@@ -66,7 +149,8 @@ object RetrofitProvider {
 }
 
 class RealRepository(
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val deviceId: String = "android-device"
 ) : AnalysisRepository, SafePayRepository, ReportRepository, FamilyRepository {
     override suspend fun analyzeText(text: String, language: String): RepoResult<AnalysisPresentation> {
         return try {
@@ -157,34 +241,83 @@ class RealRepository(
         }
     }
 
+    private fun <T> fail(e: Exception): RepoResult<T> =
+        if (e is HttpException) RepoResult.ApiError(e.code(), e.response()?.errorBody()?.string())
+        else RepoResult.NetworkError(e.message)
+
     override suspend fun submitReport(request: ReportRequestDto): RepoResult<ReportResponseDto> {
         return try {
-            val res = apiService.submitReport(request)
-            RepoResult.Success(res)
+            val res = apiService.submitReport(
+                BackendReportIn(
+                    identifier = request.indicatorValue.trim(),
+                    scamType = request.category.ifBlank { "generic" },
+                    note = request.description.orEmpty(),
+                    reporter = deviceId
+                )
+            )
+            RepoResult.Success(ReportResponseDto(id = res.reportId?.toString(), status = "reported"))
         } catch (e: Exception) {
-            RepoResult.NetworkError(e.message)
+            fail(e)
         }
     }
 
+    // family code -> this phone's member id (the backend returns the same id when the same phone joins again)
+    private val memberIds = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
     override suspend fun createFamily(memberName: String): RepoResult<Pair<String, List<String>>> {
-        return RepoResult.Success("482910" to listOf(memberName))
+        return try {
+            val res = apiService.familyCreate(BackendFamilyCreateIn(memberName.ifBlank { "You" }, deviceId))
+            memberIds[res.familyCode] = res.memberId
+            RepoResult.Success(res.familyCode to res.members.mapNotNull { it.name })
+        } catch (e: Exception) {
+            fail(e)
+        }
     }
 
     override suspend fun joinFamily(code: String, memberName: String): RepoResult<Pair<String, List<String>>> {
-        return RepoResult.Success(code to listOf(memberName))
+        return try {
+            val res = apiService.familyJoin(BackendFamilyJoinIn(code.trim(), memberName.ifBlank { "Family member" }, deviceId))
+            memberIds[res.familyCode] = res.memberId
+            RepoResult.Success(res.familyCode to res.members.mapNotNull { it.name })
+        } catch (e: Exception) {
+            fail(e)
+        }
     }
 
     override suspend fun sendFamilyAlert(familyCode: String, senderName: String, analysis: AnalysisPresentation): RepoResult<FamilyAlert> {
-        return RepoResult.Success(
-            FamilyAlert(
-                id = "alert-${System.currentTimeMillis()}",
-                title = "Family Alert",
-                summaryEn = "Alert from $senderName",
-                summaryHi = "$senderName से चेतावनी",
-                score = analysis.riskScore ?: 0,
-                timestampLabel = "Just now",
-                sharedAnalysis = analysis
+        return try {
+            val memberId = memberIds[familyCode]
+                ?: apiService.familyJoin(BackendFamilyJoinIn(familyCode, senderName.ifBlank { "Family member" }, deviceId))
+                    .also { memberIds[familyCode] = it.memberId }.memberId
+            val score = analysis.riskScore ?: 0
+            val type = analysis.scamType ?: "suspicious payment"
+            val summaryEn = "$senderName checked a $type: risk $score/100"
+            val summaryHi = "$senderName ने एक संदिग्ध भुगतान जाँचा: जोखिम $score/100"
+            val res = apiService.familyAlert(
+                BackendFamilyAlertIn(
+                    familyCode = familyCode,
+                    memberId = memberId,
+                    deviceId = deviceId,
+                    senderName = senderName.ifBlank { "Family member" },
+                    summaryEn = summaryEn.take(500),
+                    summaryHi = summaryHi.take(500),
+                    riskScore = score.coerceIn(0, 100),
+                    analysisId = analysis.analysisId.take(80)
+                )
             )
-        )
+            RepoResult.Success(
+                FamilyAlert(
+                    id = (res.alertId ?: res.id ?: System.currentTimeMillis()).toString(),
+                    title = "Family Alert",
+                    summaryEn = summaryEn,
+                    summaryHi = summaryHi,
+                    score = score,
+                    timestampLabel = "Just now",
+                    sharedAnalysis = analysis
+                )
+            )
+        } catch (e: Exception) {
+            fail(e)
+        }
     }
 }

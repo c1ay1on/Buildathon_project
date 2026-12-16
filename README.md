@@ -103,6 +103,7 @@ Or open `android/` in Android Studio and press Run. A ready-to-install APK is pu
 - Risk score, scam type and bilingual action text, spoken aloud (browser voice on web, TextToSpeech on Android).
 - Session attack chain, community reports (one vote per device), live SSE dashboard, false-positive feedback queue.
 - Optional Groq explanation with a rule-based fallback when there is no key or no internet.
+- Family Shield (create/join a 6-digit family code, send alerts) and community reports are stored server-side in Render Postgres.
 - Android: on-phone QR scanning and screenshot OCR, share-target from SMS/WhatsApp, offline checks with on-device rules, AI signals that can only add quoted, capped evidence.
 
 **Limits**
@@ -111,7 +112,7 @@ Or open `android/` in Android Studio and press Run. A ready-to-install APK is pu
 - UPI handle checks are heuristic; there is no live bank/NPCI registry lookup.
 - No auth or rate limiting; SQLite only — demo grade, not production.
 - Text, UPI IDs, QR and screenshots only; no live phone-call detection.
-- The Android demo build runs with `USE_MOCK=true` (on-device rules); set it to `false` in `app/build.gradle.kts` to use the live backend.
+- The Android scam check runs on-device (`USE_MOCK=true`) for speed and offline use. Community reports and Family Shield always go to the Render backend and are stored in Render Postgres (`DATABASE_URL`), so they are shared across phones.
 - On Android the Groq key is compiled into the APK — fine for a demo; production would move Groq calls to the backend.
 
 ## Docs

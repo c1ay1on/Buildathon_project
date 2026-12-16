@@ -49,7 +49,12 @@ class AppContainer(context: Context) {
     fun stopFamilyPolling() {}
 
     private val fakeRepository by lazy { FakeRepository(demoEnabled = { demoDataEnabled }) }
-    private val realRepository by lazy { RealRepository(RetrofitProvider.createApiService()) }
+    // Stable per-phone id (hashed on the server) so the same phone keeps one family membership
+    private val deviceId: String by lazy {
+        (android.provider.Settings.Secure.getString(appContext.contentResolver, android.provider.Settings.Secure.ANDROID_ID)
+            ?: "").let { if (it.length >= 8) "android-$it" else "android-${java.util.UUID.randomUUID()}" }.take(64)
+    }
+    private val realRepository by lazy { RealRepository(RetrofitProvider.createApiService(), deviceId) }
 
     // Groq AI layer (key from local.properties -> BuildConfig.GROQ_API_KEY)
     // Key priority: one typed in Settings on this phone, else the build-time key
@@ -75,11 +80,13 @@ class AppContainer(context: Context) {
     val safePayRepository: SafePayRepository
         get() = if (BuildConfig.USE_MOCK) fakeRepository else realRepository
 
+    // Community reports and Family Shield always go to the Render backend so they are shared
+    // across phones (stored in Render Postgres). Scam checks stay on-device when USE_MOCK=true.
     val reportRepository: ReportRepository
-        get() = if (BuildConfig.USE_MOCK) fakeRepository else realRepository
+        get() = realRepository
 
     val familyRepository: FamilyRepository
-        get() = if (BuildConfig.USE_MOCK) fakeRepository else realRepository
+        get() = realRepository
 
     private val _currentAnalysis = MutableStateFlow<AnalysisPresentation?>(null)
     val currentAnalysis: StateFlow<AnalysisPresentation?> = _currentAnalysis.asStateFlow()
