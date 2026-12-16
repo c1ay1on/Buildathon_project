@@ -9,6 +9,10 @@ import time
 from contextlib import contextmanager
 
 DB_PATH = os.environ.get("DB_PATH", os.path.join(os.path.dirname(__file__), "..", "scamshield.db"))
+# Set DATABASE_URL (Render Postgres "Internal Database URL") to keep data across restarts.
+# Without it we fall back to local SQLite, which Render wipes on every spin-down/redeploy.
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+IS_PG = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS analyses (
@@ -29,15 +33,56 @@ CREATE INDEX IF NOT EXISTS ix_analyses_session ON analyses(session_id);
 """
 
 
+def _to_pg(sql: str) -> str:
+    """Translate the small SQLite dialect used here to Postgres."""
+    out = (sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+              .replace(" REAL", " DOUBLE PRECISION")
+              .replace("?", "%s"))
+    if "INSERT OR IGNORE INTO" in out:
+        out = out.replace("INSERT OR IGNORE INTO", "INSERT INTO") + " ON CONFLICT DO NOTHING"
+    return out
+
+
+class _Conn:
+    """Thin wrapper so the same code runs on SQLite (local/tests) and Postgres (Render)."""
+
+    def __init__(self, raw):
+        self._raw = raw
+
+    def execute(self, sql: str, params=()):
+        if IS_PG:
+            cur = self._raw.cursor()
+            cur.execute(_to_pg(sql), tuple(params))
+            return cur
+        return self._raw.execute(sql, tuple(params))
+
+    def insert(self, sql: str, params=()) -> int:
+        """INSERT and return the new row id on both databases."""
+        if IS_PG:
+            cur = self._raw.cursor()
+            cur.execute(_to_pg(sql) + " RETURNING id", tuple(params))
+            return cur.fetchone()["id"]
+        return self._raw.execute(sql, tuple(params)).lastrowid
+
+    def executescript(self, script: str):
+        for stmt in [x.strip() for x in script.split(";") if x.strip()]:
+            self.execute(stmt)
+
+
 @contextmanager
 def conn():
-    c = sqlite3.connect(DB_PATH)
-    c.row_factory = sqlite3.Row
+    if IS_PG:
+        import psycopg
+        from psycopg.rows import dict_row
+        raw = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+    else:
+        raw = sqlite3.connect(DB_PATH)
+        raw.row_factory = sqlite3.Row
     try:
-        yield c
-        c.commit()
+        yield _Conn(raw)
+        raw.commit()
     finally:
-        c.close()
+        raw.close()
 
 
 def init():
@@ -47,12 +92,11 @@ def init():
 
 def save_analysis(session_id, kinds, score, level, scam_type, flags, identifiers, latency_ms) -> int:
     with conn() as c:
-        cur = c.execute(
+        return c.insert(
             "INSERT INTO analyses(session_id,input_kinds,score,level,scam_type,flags,identifiers,latency_ms,created_at)"
             " VALUES (?,?,?,?,?,?,?,?,?)",
             (session_id, ",".join(kinds), score, level, scam_type,
              json.dumps([f["id"] for f in flags]), json.dumps(identifiers), latency_ms, time.time()))
-        return cur.lastrowid
 
 
 def session_history(session_id: str, within_s: int = 900) -> list[dict]:
@@ -71,9 +115,8 @@ def add_report(identifier, id_type, scam_type, note, reporter_raw) -> int:
                         (identifier, reporter)).fetchone()
         if dup:
             return dup["id"]   # one vote per reporter per identifier (anti-spam)
-        cur = c.execute("INSERT INTO reports(identifier,id_type,scam_type,note,reporter,created_at) VALUES (?,?,?,?,?,?)",
+        return c.insert("INSERT INTO reports(identifier,id_type,scam_type,note,reporter,created_at) VALUES (?,?,?,?,?,?)",
                         (identifier, id_type, scam_type, note, reporter, time.time()))
-        return cur.lastrowid
 
 
 def report_count(identifier: str) -> dict:
@@ -87,9 +130,8 @@ def report_count(identifier: str) -> dict:
 
 def add_feedback(analysis_id, label, comment) -> int:
     with conn() as c:
-        cur = c.execute("INSERT INTO feedback(analysis_id,label,comment,created_at) VALUES (?,?,?,?)",
+        return c.insert("INSERT INTO feedback(analysis_id,label,comment,created_at) VALUES (?,?,?,?)",
                         (analysis_id, label, comment, time.time()))
-        return cur.lastrowid
 
 
 def review_queue() -> list[dict]:
@@ -112,15 +154,15 @@ def dashboard() -> dict:
         q = lambda s, *a: [dict(r) for r in c.execute(s, a).fetchall()]
         top_types = q("SELECT scam_type, COUNT(*) n FROM ("
                       " SELECT scam_type FROM analyses WHERE created_at>? AND score>=60"
-                      " UNION ALL SELECT scam_type FROM reports WHERE created_at>?)"
+                      " UNION ALL SELECT scam_type FROM reports WHERE created_at>?) t"
                       " GROUP BY scam_type ORDER BY n DESC LIMIT 6", week, week)
-        new_handles = q("SELECT identifier, id_type, COUNT(DISTINCT reporter) reports, MIN(created_at) first_seen"
-                        " FROM reports GROUP BY identifier HAVING first_seen>? ORDER BY reports DESC LIMIT 10", day)
-        top_reported = q("SELECT identifier, id_type, COUNT(DISTINCT reporter) reports FROM reports"
+        new_handles = q("SELECT identifier, MAX(id_type) id_type, COUNT(DISTINCT reporter) reports, MIN(created_at) first_seen"
+                        " FROM reports GROUP BY identifier HAVING MIN(created_at)>? ORDER BY reports DESC LIMIT 10", day)
+        top_reported = q("SELECT identifier, MAX(id_type) id_type, COUNT(DISTINCT reporter) reports FROM reports"
                          " GROUP BY identifier ORDER BY reports DESC LIMIT 10")
-        hourly = q("SELECT CAST((created_at-?)/3600 AS INT) hour_index, COUNT(*) n, SUM(score>=60) high"
+        hourly = q("SELECT CAST(FLOOR((created_at-?)/3600) AS INT) hour_index, COUNT(*) n, SUM(CASE WHEN score>=60 THEN 1 ELSE 0 END) high"
                    " FROM analyses WHERE created_at>? GROUP BY hour_index ORDER BY hour_index", day, day)
-        totals = q("SELECT COUNT(*) checks, SUM(score>=60) high_risk, ROUND(AVG(latency_ms),1) avg_latency_ms"
+        totals = q("SELECT COUNT(*) checks, SUM(CASE WHEN score>=60 THEN 1 ELSE 0 END) high_risk, ROUND(CAST(AVG(latency_ms) AS NUMERIC),1) avg_latency_ms"
                    " FROM analyses WHERE created_at>?", day)[0]
         reports_today = q("SELECT COUNT(*) n FROM reports WHERE created_at>?", day)[0]["n"]
     return {"today": {**totals, "reports": reports_today}, "top_scam_types": top_types,
