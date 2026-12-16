@@ -4,8 +4,14 @@ services:
     runtime: docker
     rootDir: backend
     dockerfilePath: ./Dockerfile
+    dockerContext: .
     plan: free
+    autoDeployTrigger: commit
     healthCheckPath: /health
     envVars:
       - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.1-8b-instant
+      - key: GOOGLE_SAFE_BROWSING_KEY
         sync: false
